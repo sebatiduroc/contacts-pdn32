@@ -629,6 +629,91 @@ td a:hover { text-decoration: underline; }
 }
 .user-admin-item-desactive .nom { font-weight: 600; flex: 1; color: var(--rouge); }
 
+/* ===== FICHES DE POINTAGES ===== */
+.pt-wrap {
+  overflow: auto;
+  max-height: 60vh;
+  border: 1px solid var(--gris);
+  border-radius: 8px;
+}
+#pt-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: max-content;
+  min-width: 100%;
+  font-size: 0.88rem;
+}
+#pt-table th, #pt-table td {
+  padding: 0;
+  border-bottom: 1px solid var(--gris);
+  border-right: 1px solid var(--gris);
+}
+#pt-table thead th {
+  background: var(--bleu);
+  color: var(--blanc);
+  position: sticky; top: 0; z-index: 3;
+  border-radius: 0;
+}
+#pt-table thead th.pt-nom {
+  left: 0; z-index: 4;
+  padding: 10px 14px;
+  text-align: left;
+  min-width: 190px;
+}
+#pt-table th.pt-col { min-width: 170px; padding: 6px 8px; }
+#pt-table th.pt-add { padding: 6px 10px; min-width: 120px; }
+.pt-col-head { display: flex; align-items: center; gap: 4px; }
+#pt-table .pt-titre {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--blanc);
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 5px;
+}
+#pt-table .pt-titre:focus { background: rgba(255,255,255,0.25); border-color: var(--or-clair); }
+#pt-table .pt-del {
+  background: none; border: none; cursor: pointer;
+  font-size: 0.9rem; padding: 4px; opacity: 0.8;
+}
+#pt-table .pt-del:hover { opacity: 1; }
+#pt-table td.pt-nom {
+  position: sticky; left: 0; z-index: 2;
+  background: var(--blanc);
+  padding: 9px 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#pt-table tbody tr:hover td.pt-nom { background: #f0ede8; }
+#pt-table td.pt-cell {
+  text-align: center;
+  cursor: pointer;
+  height: 38px;
+}
+#pt-table td.pt-cell:hover { background: #eef3f8; }
+#pt-table td.pt-cell input[type=checkbox] {
+  width: 18px; height: 18px;
+  cursor: pointer;
+  accent-color: var(--bleu-clair);
+}
+#pt-table tfoot td {
+  position: sticky; bottom: 0; z-index: 2;
+  background: var(--fond);
+  font-weight: 600;
+  text-align: center;
+  padding: 8px 10px;
+  color: var(--bleu);
+}
+#pt-table tfoot td.pt-nom { left: 0; z-index: 3; text-align: left; }
+#pt-statut { margin-left: auto; margin-right: 14px; font-size: 0.8rem; font-weight: 600; }
+@media (max-width: 600px) {
+  #pt-table th.pt-col, #pt-table th.pt-add { min-width: 140px; }
+  #pt-table thead th.pt-nom { min-width: 140px; }
+}
+
 /* ===== TOAST ===== */
 #toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
@@ -1629,6 +1714,7 @@ th.mail-cb-th {
   <div class="admin-section" style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
     <button class="btn btn-primary" onclick="ouvrirStatistiques()">📊 Visualiser les statistiques</button>
     <button class="btn btn-primary" onclick="comparerAvecSiteNational()">🔍 Comparer avec le site national</button>
+    <button class="btn btn-primary" onclick="ouvrirPointages()">✅ Fiches de pointages</button>
   </div>
 
   <!-- Invitations -->
@@ -2014,6 +2100,30 @@ th.mail-cb-th {
   </div>
 </div>
 
+<!-- ===== MODAL FICHES DE POINTAGES (admin) ===== -->
+<div class="modal-overlay" id="modal-pointages">
+  <div class="modal" style="max-width:1100px">
+    <div class="modal-header">
+      <h3>✅ Fiches de pointages</h3>
+      <span id="pt-statut"></span>
+      <button class="modal-close" onclick="closeModal('modal-pointages')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:0.78rem;color:var(--gris-texte);margin-bottom:12px;font-style:italic">
+        Cochez les cases directement : chaque modification est enregistrée instantanément. Le titre d'une colonne se modifie en cliquant dessus.
+      </p>
+      <p id="pt-vide" style="display:none;font-size:0.88rem;color:var(--gris-texte);margin-bottom:12px">
+        Aucune colonne pour l'instant : cliquez sur « ＋ Ajouter une colonne » pour commencer.
+      </p>
+      <div class="pt-wrap"><table id="pt-table"></table></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" onclick="ptAjouterColonne()">＋ Ajouter une colonne</button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-pointages')">Fermer</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===== MODAL MOT DE PASSE OUBLIÉ ===== -->
 <div class="modal-overlay" id="modal-mdp-oublie">
   <div class="modal" style="max-width:420px">
@@ -2042,7 +2152,7 @@ th.mail-cb-th {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, orderBy, serverTimestamp, Timestamp, onSnapshot, arrayUnion, increment }
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, addDoc, query, orderBy, serverTimestamp, Timestamp, onSnapshot, arrayUnion, increment, deleteField }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ===== CONFIG FIREBASE =====
@@ -3849,6 +3959,185 @@ window.transfertCoordinateur = async function() {
   toast('Rôle transféré. Rechargement…');
   setTimeout(() => location.reload(), 1500);
 };
+
+// ===== FICHES DE POINTAGES (admin) =====
+// Un seul classeur, stocké dans Firestore : pointages/classeur
+//   colonnes : { <colId>: { titre, ordre } }
+//   coches   : { <colId>: { <promeneurId>: true } }
+// Chaque modification écrit uniquement le champ concerné (setDoc + merge) :
+// aucune écriture ne peut écraser le reste du classeur.
+const PT_REF = () => doc(db, 'pointages', 'classeur');
+let ptColonnes = [];   // [{ id, titre, ordre }]
+let ptCoches = {};     // { colId: { promeneurId: true } }
+let ptEnCours = 0;     // nombre d'écritures en attente
+const ptTimers = {};   // anti-rebond de la saisie des titres
+
+function ptNouvelId() {
+  return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function ptStatut(etat, detail) {
+  const el = document.getElementById('pt-statut');
+  if (!el) return;
+  if (etat === 'saving') { el.textContent = '⏳ Enregistrement…'; el.style.color = 'var(--gris-texte)'; }
+  else if (etat === 'ok') { el.textContent = '✅ Enregistré'; el.style.color = 'var(--vert)'; }
+  else if (etat === 'err') { el.textContent = '❌ Non enregistré' + (detail ? ' (' + detail + ')' : ''); el.style.color = 'var(--rouge)'; }
+  else { el.textContent = ''; }
+}
+
+async function ptEcrire(donnees) {
+  ptEnCours++;
+  ptStatut('saving');
+  try {
+    await setDoc(PT_REF(), donnees, { merge: true });
+    ptEnCours--;
+    if (ptEnCours === 0) ptStatut('ok');
+  } catch (e) {
+    ptEnCours--;
+    console.error('Erreur enregistrement pointages:', e);
+    ptStatut('err', e.code || e.message);
+    toast('❌ Modification non enregistrée (vérifiez les règles Firestore)', 5000);
+  }
+}
+
+// Promeneurs listés : tous sauf le coordinateur et les fiches désactivées
+function ptListe() {
+  return allPromeneurs
+    .filter(p => p.public !== 'Coordinateur' && !p.desactive)
+    .sort((a, b) => (a.nom || '').localeCompare(b.nom || '', 'fr'));
+}
+
+window.ouvrirPointages = async function() {
+  if (!isAdmin()) return;
+  loader(true);
+  try {
+    const snap = await getDoc(PT_REF());
+    const d = snap.exists() ? snap.data() : {};
+    ptColonnes = Object.entries(d.colonnes || {})
+      .map(([id, c]) => ({ id, titre: c.titre || '', ordre: c.ordre || 0 }))
+      .sort((a, b) => a.ordre - b.ordre);
+    ptCoches = d.coches || {};
+    ptStatut('');
+    ptRender();
+    document.getElementById('modal-pointages').classList.add('open');
+  } catch (e) {
+    console.error('Erreur chargement pointages:', e);
+    toast('❌ Impossible de charger les pointages (règles Firestore publiées ?)', 5000);
+  }
+  loader(false);
+};
+
+function ptRender() {
+  const liste = ptListe();
+  const table = document.getElementById('pt-table');
+  document.getElementById('pt-vide').style.display = ptColonnes.length ? 'none' : 'block';
+
+  const thead = `<thead><tr>
+    <th class="pt-nom">Promeneur</th>
+    ${ptColonnes.map(c => `
+      <th class="pt-col"><div class="pt-col-head">
+        <input type="text" class="pt-titre" data-col="${c.id}" value="${pdnEsc(c.titre)}" placeholder="Titre de la colonne">
+        <button type="button" class="pt-del" data-col-del="${c.id}" title="Supprimer la colonne">🗑️</button>
+      </div></th>`).join('')}
+    <th class="pt-add"><button type="button" class="btn btn-secondary btn-sm" onclick="ptAjouterColonne()">＋ Colonne</button></th>
+  </tr></thead>`;
+
+  const tbody = `<tbody>${liste.map(p => `
+    <tr>
+      <td class="pt-nom">${pdnEsc(p.nom || '—')}</td>
+      ${ptColonnes.map(c => `<td class="pt-cell"><input type="checkbox" class="pt-cb" data-col="${c.id}" data-p="${p.id}"${(ptCoches[c.id] || {})[p.id] ? ' checked' : ''}></td>`).join('')}
+      <td></td>
+    </tr>`).join('')}</tbody>`;
+
+  const tfoot = `<tfoot><tr>
+    <td class="pt-nom">Total coché</td>
+    ${ptColonnes.map(c => `<td class="pt-total" data-col="${c.id}"></td>`).join('')}
+    <td></td>
+  </tr></tfoot>`;
+
+  table.innerHTML = thead + tbody + tfoot;
+  ptMajTotaux();
+}
+
+function ptMajTotaux() {
+  const ids = new Set(ptListe().map(p => p.id));
+  document.querySelectorAll('#pt-table td.pt-total').forEach(td => {
+    const n = Object.keys(ptCoches[td.dataset.col] || {}).filter(pid => ids.has(pid)).length;
+    td.textContent = `${n} / ${ids.size}`;
+  });
+}
+
+function ptBasculer(col, pid, coche) {
+  if (!ptCoches[col]) ptCoches[col] = {};
+  if (coche) ptCoches[col][pid] = true;
+  else delete ptCoches[col][pid];
+  ptMajTotaux();
+  ptEcrire({ coches: { [col]: { [pid]: coche ? true : deleteField() } } });
+}
+
+function ptRenommer(col, valeur) {
+  const c = ptColonnes.find(x => x.id === col);
+  if (!c) return;
+  const titre = valeur.trim();
+  if (c.titre === titre) return;
+  c.titre = titre;
+  ptEcrire({ colonnes: { [col]: { titre } } });
+}
+
+window.ptAjouterColonne = function() {
+  const col = { id: ptNouvelId(), titre: 'Nouvelle colonne', ordre: Date.now() };
+  ptColonnes.push(col);
+  ptRender();
+  ptEcrire({ colonnes: { [col.id]: { titre: col.titre, ordre: col.ordre } } });
+  const wrap = document.querySelector('.pt-wrap');
+  wrap.scrollLeft = wrap.scrollWidth;
+  const inp = document.querySelector(`.pt-titre[data-col="${col.id}"]`);
+  if (inp) { inp.focus(); inp.select(); }
+};
+
+function ptSupprimerColonne(col) {
+  const c = ptColonnes.find(x => x.id === col);
+  if (!c) return;
+  const nb = Object.keys(ptCoches[col] || {}).length;
+  const msg = `Supprimer la colonne « ${c.titre || 'sans titre'} » ?` + (nb ? `\n${nb} case(s) cochée(s) seront perdues.` : '');
+  if (!confirm(msg)) return;
+  clearTimeout(ptTimers[col]);
+  ptColonnes = ptColonnes.filter(x => x.id !== col);
+  delete ptCoches[col];
+  ptRender();
+  ptEcrire({ colonnes: { [col]: deleteField() }, coches: { [col]: deleteField() } });
+}
+
+(function ptInitEvenements() {
+  const table = document.getElementById('pt-table');
+  if (!table) return;
+  table.addEventListener('change', e => {
+    const t = e.target;
+    if (t.classList.contains('pt-cb')) {
+      ptBasculer(t.dataset.col, t.dataset.p, t.checked);
+    } else if (t.classList.contains('pt-titre')) {
+      clearTimeout(ptTimers[t.dataset.col]);
+      ptRenommer(t.dataset.col, t.value);
+    }
+  });
+  // Enregistrement aussi pendant la frappe (court délai), sans attendre de quitter le champ
+  table.addEventListener('input', e => {
+    const t = e.target;
+    if (!t.classList.contains('pt-titre')) return;
+    clearTimeout(ptTimers[t.dataset.col]);
+    ptTimers[t.dataset.col] = setTimeout(() => ptRenommer(t.dataset.col, t.value), 500);
+  });
+  table.addEventListener('click', e => {
+    const del = e.target.closest('[data-col-del]');
+    if (del) { ptSupprimerColonne(del.dataset.colDel); return; }
+    // Clic n'importe où dans la cellule = cocher/décocher
+    const cell = e.target.closest('td.pt-cell');
+    if (cell && e.target.tagName !== 'INPUT') {
+      const cb = cell.querySelector('input');
+      if (cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
+  });
+})();
 
 // ===== LIENS UTILES =====
 let allLiens = [];
